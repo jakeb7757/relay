@@ -1,0 +1,10 @@
+.git
+.agents
+.codex
+.data
+archive
+node_modules
+dist
+.env
+deploy/generated
+**/__pycache__

@@ -1,0 +1,15 @@
+Relay
+Copyright 2026 Relay contributors
+
+Relay-owned client, administration, policy, and deployment code is licensed under
+Apache License 2.0. Upstream components retain their own licenses.
+
+Matrix JavaScript SDK and matrix-encrypt-attachment are developed by the Matrix.org
+Foundation and contributors and distributed under Apache-2.0. React is MIT licensed.
+Fastify is MIT licensed. PostgreSQL uses the PostgreSQL License.
+
+Synapse is a separate server process, distributed under AGPL-3.0 (with additional
+upstream licensing options). This repository does not relicense Synapse. When
+redistributing the combined deployment, provide the exact corresponding Synapse
+source, build instructions, license, notices, and any modifications, and make the
+source offer available to network users as required. See docs/dependencies.md.

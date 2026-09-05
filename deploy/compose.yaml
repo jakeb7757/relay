@@ -1,0 +1,66 @@
+name: relay
+services:
+  postgres:
+    image: postgres:17.6-bookworm
+    user: postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate deploy/.env first}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./generated/init.sql:/docker-entrypoint-initdb.d/01-relay.sql:ro
+    networks: [private]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U postgres"]
+      interval: 10s
+      retries: 10
+    security_opt: [no-new-privileges:true]
+  synapse:
+    build:
+      context: ..
+      dockerfile: deploy/Synapse.Dockerfile
+    image: relay-synapse:0.2.0
+    restart: unless-stopped
+    command: [run, --config-path=/data/homeserver.yaml]
+    volumes:
+      - ./generated/homeserver.yaml:/data/homeserver.yaml:ro
+      - ./generated/log.config:/data/log.config:ro
+      - media:/data/media_store
+      - signing:/data/keys
+    networks: [private]
+    depends_on:
+      postgres: {condition: service_healthy}
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+  relay:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: relay:0.2.0
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      SYNAPSE_URL: http://synapse:8008
+    ports: ["${RELAY_BIND:-127.0.0.1}:3000:3000"]
+    networks: [private, edge]
+    depends_on:
+      postgres: {condition: service_healthy}
+      synapse: {condition: service_started}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      retries: 3
+networks:
+  private: {internal: true}
+  edge: {}
+volumes:
+  postgres: {}
+  media: {}
+  signing: {}

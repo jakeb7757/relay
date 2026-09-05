@@ -1,0 +1,25 @@
+[Unit]
+Description=Relay workplace messenger
+After=network-online.target postgresql.service matrix-synapse.service
+Wants=network-online.target
+[Service]
+Type=simple
+User=relay
+Group=relay
+WorkingDirectory=/opt/relay/current
+EnvironmentFile=/etc/relay/relay.env
+ExecStart=/usr/bin/node /opt/relay/current/dist/server/main.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+UMask=0077
+[Install]
+WantedBy=multi-user.target
