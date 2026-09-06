@@ -4,6 +4,8 @@ A self-hosted workplace messenger for one organization, built with React, TypeSc
 
 **Development preview: the full implementation plan is not yet release-qualified.** The code builds and local boundary tests pass. Real homeserver encryption/recovery, invitation races, SSO, deployment restoration, and 100-user capacity tests remain open. See [the explicit release gates](docs/release-gates.md) for outstanding implementation and verification work.
 
+The [implementation plan](docs/implementation-plan.md) preserves the approved architecture, product scope, milestones, and acceptance criteria. Future coding sessions should start with [AGENTS.md](AGENTS.md) for repository guidance and the current handoff.
+
 ## Develop
 
 ```sh
