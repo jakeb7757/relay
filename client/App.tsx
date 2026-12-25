@@ -952,7 +952,7 @@ function Workspace({client,sync,logout}:{client:MatrixClient;sync:string;logout:
         <div className="details-footer">r↗ Less noise. More connection.</div>
       </aside>
 
-      {modal === 'invitations' && <Invitations client={client} close={() => setModal('')}/>}
+      {modal === 'invitations' && <Invitations client={client} role={role} close={() => setModal('')}/>}
       {modal === 'create' && <CreateRoom client={client} close={() => setModal('')} created={id => { select(id); setModal(''); }}/>}
       {modal === 'browse' && <Browse client={client} close={() => setModal('')} joined={id => { select(id); setModal(''); }}/>}
       {modal === 'devices' && <Devices client={client} displayName={myDisplayName} onDisplayNameChange={setMyDisplayName} close={() => setModal('')} logout={logout}/>}
