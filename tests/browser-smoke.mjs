@@ -16,11 +16,15 @@ try{
  await page.getByRole('button',{name:'Sign in →'}).click();await page.getByRole('alert').filter({hasText:'Sign-in failed'}).waitFor();assert.equal(await page.getByLabel('Password',{exact:true}).inputValue(),'');
  await page.setViewportSize({width:390,height:844});await page.screenshot({path:'/tmp/relay-workplace-mobile.png'});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  const encryption=await page.evaluate(async()=>{
-  const {sendFile}=await import('/client/matrix.ts');const uploads=[];let sent;
-  const fake={getRoom:()=>({currentState:{getStateEvents:()=>({})}}),uploadContent:async(blob,options)=>{uploads.push({bytes:new Uint8Array(await blob.arrayBuffer()),options});return {content_uri:'mxc://local/'+uploads.length};},sendMessage:async(_room,content)=>{sent=content;}};
-  const canvas=document.createElement('canvas');canvas.width=4;canvas.height=4;const context=canvas.getContext('2d');context.fillStyle='red';context.fillRect(0,0,4,4);const image=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));const original=new Uint8Array(await image.arrayBuffer());await sendFile(fake,'!room:local',new File([image],'private.png',{type:'image/png'}));
-  return {uploads:uploads.length,encrypted:uploads.every(u=>u.bytes.some((b,i)=>b!==original[i])),filenameHidden:uploads.every(u=>u.options.includeFilename===false),version:sent.file.v,thumbnailVersion:sent.info.thumbnail_file.v};
- });assert.deepEqual(encryption,{uploads:2,encrypted:true,filenameHidden:true,version:'v2',thumbnailVersion:'v2'});
+  const {sendFile}=await import('/client/matrix.ts');const uploads=[];let sent;let callArgs=[];
+  const fake={getRoom:()=>({currentState:{getStateEvents:()=>({})}}),uploadContent:async(blob,options)=>{uploads.push({bytes:new Uint8Array(await blob.arrayBuffer()),options});return {content_uri:'mxc://local/'+uploads.length};},sendMessage:async(...args)=>{callArgs=args;sent=args.length===3?args[2]:args[1];}};
+  const canvas=document.createElement('canvas');canvas.width=4;canvas.height=4;const context=canvas.getContext('2d');context.fillStyle='red';context.fillRect(0,0,4,4);const image=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));const original=new Uint8Array(await image.arrayBuffer());
+  await sendFile(fake,'!room:local',new File([image],'private.png',{type:'image/png'}));
+  const plainArity=callArgs.length;
+  await sendFile(fake,'!room:local',new File([image],'reply.png',{type:'image/png'}),'$root');
+  const threadCall={arity:callArgs.length,threadId:callArgs[1]};
+  return {uploads:uploads.length,encrypted:uploads.every(u=>u.bytes.some((b,i)=>b!==original[i])),filenameHidden:uploads.every(u=>u.options.includeFilename===false),version:sent.file.v,thumbnailVersion:sent.info.thumbnail_file.v,plainArity,threadCall};
+ });assert.deepEqual(encryption,{uploads:4,encrypted:true,filenameHidden:true,version:'v2',thumbnailVersion:'v2',plainArity:2,threadCall:{arity:3,threadId:'$root'}});
  await page.goto('http://127.0.0.1:4173/#invite=test-invitation');await page.getByRole('heading',{name:'Join your workplace.'}).waitFor();assert.ok(!page.url().includes('test-invitation'));
  await page.goto('http://127.0.0.1:4173/#recovery=test-recovery');await page.getByRole('heading',{name:'Recover your sign-in'}).waitFor();assert.ok(!page.url().includes('test-recovery'));
  assert.deepEqual(errors,[]);console.log('Browser smoke passed: desktop/mobile login, rejected sign-in, password clearing, invitation/recovery routing, secret fragments removed, browser attachment/thumbnail encryption, no page errors.');
