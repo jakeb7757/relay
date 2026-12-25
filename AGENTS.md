@@ -48,3 +48,11 @@ The user discussed cloning the repository onto the LXC. No commit, push, remote 
 - Never commit or publish `.data/`, `archive/`, `.env` files, generated deployment secrets, access tokens, or recovery material. The ignored local `archive/mvp` is a copy of the old MVP; it has not been proven to be an offline archive. Do not read or import old employee data to populate the new app.
 - Keep dependency pins, SBOM, release notes, and operational instructions consistent when changing their inputs. Do not claim a deployment, backup restoration, commit, push, or release happened without evidence.
 - Continue authorized work autonomously. This file adds no blanket approval requirement for ordinary edits, checks, or deployment preparation; follow the current user's scope and the environment's actual permissions.
+
+## Branches and pull requests
+
+- Before creating any new branch, always run `git switch main` followed by `git pull`. Create the branch from the updated `main` only after both commands succeed.
+- Start each phase on its own Git branch from the latest `main`. Keep the work for that phase on that branch.
+- When work on any branch is complete, run the relevant checks, commit the changes, push the branch, and open a pull request against `main` for review. Do this without asking for separate approval to push or open the PR.
+- Include a summary of the changes, verification results, and any known limitations in the PR. Share the PR link with the user.
+- Pull requests are the user's decision boundaries. Leave each PR open for the user to review and decide whether to merge. Wait for the user's decision before starting the next phase.

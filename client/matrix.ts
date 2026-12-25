@@ -4,6 +4,7 @@ import {logger, type Logger} from 'matrix-js-sdk/lib/logger';
 import {decodeRecoveryKey} from 'matrix-js-sdk/lib/crypto-api/recovery-key';
 import {OnlySignedDevicesIsolationMode} from 'matrix-js-sdk/lib/crypto-api';
 import type {GeneratedSecretStorageKey} from 'matrix-js-sdk/lib/crypto-api';
+import type {RoomMessageEventContent} from 'matrix-js-sdk/lib/@types/events';
 import {encryptAttachment, decryptAttachment, type IEncryptedFile} from 'matrix-encrypt-attachment';
 const noop = () => {};
 const quiet: Logger = {trace:noop,debug:noop,info:noop,warn:noop,error:noop,getChild:()=>quiet};
@@ -110,9 +111,10 @@ async function uploadEncrypted(client:MatrixClient,data:ArrayBuffer){
  const upload=await client.uploadContent(new Blob([encrypted.data],{type:'application/octet-stream'}),{includeFilename:false,type:'application/octet-stream'});
  return {...encrypted.info,v:'v2',hashes:{sha256:encrypted.info.hashes!.sha256!},url:upload.content_uri};
 }
-export async function sendFile(client: MatrixClient, roomId: string, file: File) {
+export async function sendFile(client: MatrixClient, roomId: string, file: File, threadId?: string) {
  if(file.size>26_214_400)throw new Error('Files must be 25 MiB or smaller');
  if(!client.getRoom(roomId)?.currentState.getStateEvents('m.room.encryption',''))throw new Error('Encrypted conversation required');
+ const post=(content: RoomMessageEventContent)=>threadId?client.sendMessage(roomId,threadId,content):client.sendMessage(roomId,content);
  const original=await uploadEncrypted(client,await file.arrayBuffer());
  if(rasterTypes.has(file.type)){
   const bitmap=await createImageBitmap(file);
@@ -122,9 +124,9 @@ export async function sendFile(client: MatrixClient, roomId: string, file: File)
    const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d')!.drawImage(bitmap,0,0,canvas.width,canvas.height);
    const thumbnail=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Thumbnail failed')),'image/png'));
    const thumbnailFile=await uploadEncrypted(client,await thumbnail.arrayBuffer());
-   await client.sendMessage(roomId,{msgtype:MsgType.Image,body:file.name,file:original,info:{size:file.size,mimetype:file.type,w:bitmap.width,h:bitmap.height,thumbnail_file:thumbnailFile,thumbnail_info:{w:canvas.width,h:canvas.height,mimetype:'image/png',size:thumbnail.size}}});
+   await post({msgtype:MsgType.Image,body:file.name,file:original,info:{size:file.size,mimetype:file.type,w:bitmap.width,h:bitmap.height,thumbnail_file:thumbnailFile,thumbnail_info:{w:canvas.width,h:canvas.height,mimetype:'image/png',size:thumbnail.size}}});
   }finally{bitmap.close();}
- }else await client.sendMessage(roomId,{msgtype:MsgType.File,body:file.name,file:original,info:{size:file.size,mimetype:file.type || 'application/octet-stream'}});
+ }else await post({msgtype:MsgType.File,body:file.name,file:original,info:{size:file.size,mimetype:file.type || 'application/octet-stream'}});
 }
 async function fetchAttachment(client: MatrixClient, file: IEncryptedFile & {url:string}) {
   const url=client.mxcUrlToHttp(file.url,undefined,undefined,undefined,false,false,true);

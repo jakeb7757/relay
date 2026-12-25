@@ -1,6 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
 import type {MatrixClient} from 'matrix-js-sdk';
 import type {Session} from './matrix';
+import {ModalDialog} from './ModalDialog';
+import {CopyButton} from './CopyButton';
 export const initialFragment=new URLSearchParams(location.hash.slice(1));
 export const ssoLoginToken=new URLSearchParams(location.search).get('loginToken');
 if(location.hash || ssoLoginToken)history.replaceState(null,'',location.pathname);
@@ -25,7 +27,7 @@ export function Invitations({client,close}:{client:MatrixClient;close:()=>void})
  async function load(){setRows(await api());}
  useEffect(()=>{void load().catch(()=>setError('Invitations are unavailable.'));},[]);
  async function run(fn:()=>Promise<void>){setBusy(true);setError('');try{await fn();await load();}catch{setError('Invitation request failed. Check organization policy and available credits. Retrying creation uses the same request.');}finally{setBusy(false);}}
- return <div className="modal-backdrop"><section className="panel" role="dialog" aria-modal="true" aria-label="Employee invitations"><button className="close" onClick={close}>Close</button><h2>Invite an employee</h2><p>Share links privately. When member invitations are enabled, each member has three lifetime credits. Outstanding invitations reserve credits.</p><button className="primary-button" disabled={busy} onClick={()=>void run(async()=>{const result=await api('','POST',{requestKey:key.current});setLink(result.link||'');key.current=crypto.randomUUID();})}>Create seven-day invitation</button>{link && <><label className="modal-label" htmlFor="invitation-link">Private invitation link</label><input id="invitation-link" className="modal-input" readOnly value={link}/></>}{rows.map(row=><div className="device" key={row.id}><strong>{row.state}</strong><small>Expires {new Date(row.expires_at).toLocaleString()}</small><button disabled={busy || !['creating','active'].includes(row.state)} onClick={()=>void run(async()=>{await api('/'+row.id,'DELETE');setLink('');})}>Revoke</button></div>)}<p role="alert">{error}</p></section></div>;
+ return <ModalDialog title="Invite an employee" onClose={close}><p>Share links privately. When member invitations are enabled, each member has three lifetime credits. Outstanding invitations reserve credits.</p><button className="primary-button" disabled={busy} onClick={()=>void run(async()=>{const result=await api('','POST',{requestKey:key.current});setLink(result.link||'');key.current=crypto.randomUUID();})}>Create seven-day invitation</button>{link && <><label className="modal-label" htmlFor="invitation-link">Private invitation link</label><div className="copy-row"><input id="invitation-link" className="modal-input" readOnly value={link}/><CopyButton value={link} label="Copy invitation link"/></div></>}{rows.map(row=><div className="device" key={row.id}><strong>{row.state}</strong><small>Expires {new Date(row.expires_at).toLocaleString()}</small><button disabled={busy || !['creating','active'].includes(row.state)} onClick={()=>void run(async()=>{await api('/'+row.id,'DELETE');setLink('');})}>Revoke</button></div>)}<p role="alert">{error}</p></ModalDialog>;
 }
 export function PasswordRecovery(){
  const [password,setPassword]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
